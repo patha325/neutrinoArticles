@@ -1,5 +1,7 @@
 # Paper II working package
 
+**For author review:** [Final LaTeX manuscript and arXiv packaging instructions](publication/README.md). The files below contain the earlier working draft and legacy table scale.
+
 **Title:** *End-to-End Simulation of a Neutrino Communication Channel Through the Earth*
 
 This package now contains a runnable DUNE benchmark, seven generated figures, CSV/JSON outputs, and a revised article draft. The benchmark uses public DUNE TDR inputs. Its rate is source-folded for a 40 kt far detector. The original exposure tables omit detector migration; the optional sensitivity check below applies it. Neither calculation models spill timing, communication backgrounds, or synchronization acquisition. The rounded headline is a conditional benchmark, not a detector prediction: no physical uncertainties are propagated, the reconstructed-energy efficiency is used against true energy, and the flux-plane/baseline mapping is unconfirmed. Results should be read with the assumptions in the article and `data/simulation/simulation_summary.json`.

@@ -1,0 +1,7 @@
+Native rate:                       2.6069018543e-18
+Quadrature constant density:       2.5610560167e-18
+Quadrature vs native (relative):   -0.01758633
+Quadrature vs native (shape TV):   0.006416004
+AEDL / physical normalization:     1.02361796
+Midpoint, AEDL-scaled vs native:    -3.1992446e-08
+Midpoint vs native (shape TV):     7.7168556e-08
