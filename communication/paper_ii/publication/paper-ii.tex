@@ -1,0 +1,658 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,array}
+\usepackage[hidelinks]{hyperref}
+\setkeys{Gin}{keepaspectratio}
+% Each plot is an original vector PDF from the analysis.
+\setlength{\emergencystretch}{3em}
+\newcommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\title{Sparse-Event Neutrino Communication Through the Earth: A DUNE Detector-Response Benchmark}
+\author{Sven-Patrik Hallsj\"o\\Independent researcher, Stockholm, Sweden}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+We connect a public DUNE far-detector simulation to finite-message Poisson
+decoding for an idealized intensity-coded channel. Integrating the DUNE
+forward-horn-current flux, three-flavor propagation and charged-current
+cross sections, then applying the published true-to-reconstructed-energy
+response and selection, yields \(2.56\times10^{-18}\) selected
+\(\nu_\mu\) signal events per proton on target for 40 kt. This is
+approximately \(2.82\times10^3\) events per nominal exposure year, or
+3.11 calendar-average hours per expected signal event in an ON slot.
+The response fold increases the integrated rate by 4.15\% relative to a true-energy efficiency proxy. With constant-density
+propagation, the independent fold agrees with the native GLoBES
+signal-only result after aligning sampling and normalization conventions.
+We compare on-off keying and pulse-position modulation at matched average
+counts per abstract slot, and evaluate 40-bit payloads with CRC-8. At
+equal aggregate Poisson signal and background, pooling five slots is
+equivalent to one longer slot: the improvement at fixed per-slot signal
+consumes five times the exposure. These results are conditional model
+benchmarks, not forecasts of realized detector or link performance.
+The physical flux-coordinate mapping, joint uncertainties, spill timing,
+operational backgrounds, and timing acquisition are not established.
+
+\end{abstract}
+\noindent\textbf{Keywords:} 
+neutrino communication; DUNE; Earth matter effects; Poisson channel;
+finite-block coding; pulse-position modulation.
+\section{Introduction}\label{introduction}
+
+Neutrinos pass through the Earth with little attenuation, but their weak
+interaction makes them difficult to receive. A communications claim must
+therefore connect the source to decoded information: a specified beam
+produces a spectrum and angular distribution; propagation changes
+flavor; interactions and detector selection create a sparse event
+record; and a protocol must turn that record into an accepted message.
+An assumed event mean is enough to study an abstract Poisson channel,
+but it does not tell us whether a source and receiver produce that mean.
+
+Stancil et al.~\cite{ref1} established an experimental proof of
+principle using NuMI and MINERvA: the transmitted message was recovered
+over 1.035 km (including 240 m of earth), with an estimated decoded
+rate of about 0.1 bit/s at 1\% BER. Their demonstration used convolutional
+error-control coding and frame pooling, and they note that combinations
+reuse frames. Neither that rate nor their particular receiver statistics
+are transferred to DUNE. Our earlier preprint \cite{ref10} used the
+published NuMI selected-event mean to simulate a different repeated
+OOK/CRC protocol and separately used an idealized far-field geometric
+model. Here no NuMI rate, free beam-divergence parameter or far-field power
+estimate is imported; the primary event scale is folded from a specified
+broad spectrum and the published reconstructed detector response.
+
+Koranga et al.~\cite{ref12} also model Poisson output, but their DUNE
+illustration uses FHC/RHC horn-polarity keying, electron-like plus
+muon-like counts, monochromatic transition probabilities and an
+illustrative unoscillated yield. Its likelihood error exponents quantify
+a different signal alphabet and observation model. We keep the source
+composition fixed in FHC, model intensity or slot position as the input,
+fold the broad spectrum and its response to a single selected
+\(\nu_\mu\) channel, and test finite CRC frames without claiming either
+scheme outperforms the other. The much higher-energy galactic proposal
+of Learned et al.~\cite{ref9} is another distinct regime. The contribution
+here is the reproducible link from a released detector response through
+a controlled count-channel exposure comparison, not a new inference
+principle or a priority claim for Poisson reception.
+
+\section{Benchmark and model}\label{benchmark-and-model}
+
+\subsection{Source and detector
+reference}\label{source-and-detector-reference}
+
+The source spectrum is the public DUNE TDR FHC far-detector flux
+histogram associated with G4LBNF v3r5p4 and the 2017
+optimized-engineered beam configuration. Flux entries are in neutrinos
+\(\mathrm{GeV}^{-1}\,\mathrm{m}^{-2}\,\mathrm{POT}^{-1}\), sampled in
+250 MeV bins. We use the associated GENIE charged-current cross-section
+table, GLoBES configuration, and FHC \(\nu_\mu\)-disappearance
+selection-efficiency vector \cite{ref2,ref3,ref4,ref5}. The benchmark
+uses a 40 kt fiducial mass, a 120 GeV proton beam, and
+\(1.1\times10^{21}\) POT per nominal exposure year \cite{ref2,ref6}.
+Section II of the DUNE release \cite{ref2} defines the simulated
+far-detector location at 1297 km downstream of the start of Horn 1. Its
+GLoBES ancillary configuration explicitly connects the FHC far-detector
+table in \texttt{flux/Beam.inc} to an oscillation length of 1284.9 km in
+\texttt{DUNE\_GLoBES.glb}; the ancillary flux table matches the file
+used here byte for byte. The association of these inputs is therefore
+verified at the release-file level. This does not establish a coordinate
+transformation between the two lengths. We use the flux at its supplied
+normalization, apply 1284.9 km to the oscillation calculation, and do
+not apply geometric rescaling to an already location-specific beamline
+flux. The benchmark does not identify the physical reference-point
+mapping. We cite both the ancillary release and the full DUNE
+long-baseline oscillation analysis \cite{ref2,ref7,ref13}.
+
+This is a DUNE-like simulation benchmark, not a proposed DUNE
+communications mode. The public far-detector flux already contains
+beamline and geometric flux prediction. We do not introduce an
+independent beam-divergence parameter or rescale that flux as if it were
+a newly designed transmitter.
+
+\subsection{Earth propagation}\label{earth-propagation}
+
+We solve three-flavor Schrödinger evolution through matter. For neutrino
+energy \(E\), the flavor-basis Hamiltonian in each constant-density
+segment is
+
+\[
+H_f(E,x)=\frac{1}{2E}U\,\mathrm{diag}(0,\Delta m^2_{21},\Delta m^2_{31})U^\dagger
++\mathrm{diag}(V(x),0,0),
+\qquad V(x)=\sqrt{2}G_F N_e(x).
+\]
+
+The PMNS parameters use the central values configured in the public DUNE
+GLoBES file (NuFIT 4.0 normal ordering, \(\delta_{CP}=0\) for this
+benchmark) \cite{ref2,ref4}. Density follows the radial PREM profile
+\cite{ref8}, with electron fraction fixed to 0.50, and the 1284.9 km
+chord is split into midpoint segments no longer than 5 km. Layer
+evolution is multiplied in path order. Probability normalization and
+PMNS unitarity are tested numerically. As an independent
+numerical-method check, production Hermitian eigendecomposition is
+compared with segment-by-segment propagation using
+\texttt{scipy.linalg.expm}. This checks the evolution algorithm using
+the same physical Hamiltonian; it is not a comparison against a separate
+oscillation-physics package.
+
+\subsection{Selected event rate}\label{selected-event-rate}
+
+For a detector containing \(N_T\) target nucleons let \(n_i\) be the
+pre-selection interaction yield per POT in true-energy sampling bin \(i\).
+With flux \(\Phi_{\nu_\mu}(E)\) per unit area, energy and POT, and a cross
+section \(\sigma^{CC}_{\nu_\mu}(E)\) in the corresponding area units per
+nucleon, the primary signal fold is
+\[
+n_i=N_T\int_{E_i^-}^{E_i^+}\Phi_{\nu_\mu}(E)
+P_{\mu\mu}(E,L)\sigma^{CC}_{\nu_\mu}(E)\,dE,\qquad
+Y_j=\epsilon_j\sum_i M_{ji}n_i,\qquad Y_{\rm sel}=\sum_j Y_j.
+\]
+\(M_{ji}\) maps 99 true-energy sampling bins to 80 reconstructed bins.
+We use the released signal matrix \texttt{dis\_numu\_sig.txt} and apply
+the FHC muon-neutrino post-smearing selection efficiency \(\epsilon_j\)
+once \cite{ref2,ref13}. Columns with sums below one are not renormalized.
+The \(n_i\) integrals are split at both true-sampling and flux-grid edges,
+using 12-point Gauss--Legendre quadrature per subinterval, the input flux
+as piecewise constant, and the interpolated released GENIE cross sections
+\cite{ref5}. A legacy comparator applies the efficiency vector in true
+energy directly without migration. It is an approximation kept to
+measure the effect of using the proper reconstructed-energy response.
+
+The signal model includes only selected \(\nu_\mu\) charged-current
+events. Neutral-current interactions, other flavors, cosmic activity,
+detector-specific accidental events, and correlated systematic
+uncertainty are not included. The signal selection does not imply a modeled background rejection or achievable signal-to-background ratio. Background means of 0 and 0.01 events per
+slot are fixed channel-law sensitivity cases, not DUNE predictions or
+fixed physical background rates. Because the slot duration changes with
+the signal mean in the DUNE scale illustration, a constant per-slot
+background corresponds to different rates per unit time across operating
+points.
+
+\subsection{Symbol and packet model}\label{symbol-and-packet-model}
+
+For binary OOK, the OFF and ON counts are Poisson with means \(b\) and
+\(b+s\), where \(s\) is the selected signal mean in an ON slot and \(b\)
+is the background mean per slot. For equiprobable symbols the MAP
+detector is a count threshold selected from the Poisson likelihood
+ratio. We report its false-alarm probability, miss probability, and
+bit-error probability. Repetition-5 uses five slots per payload bit and
+combines counts before applying the MAP threshold. Capacity in the data
+files is the maximum mutual information for binary OOK over input
+probability \(0\le p_{\mathrm{on}}\le0.5\); it is a binary-input,
+memoryless-channel benchmark, not a system throughput result.
+
+For PPM of order \(M\), one of \(M\) slots is ON and the largest
+observed count selects the symbol; ties are randomized. The exact
+symbol-error calculation assumes independent Poisson counts and known
+symbol timing. Schemes are compared at a matched mean signal-event
+budget \(q\) per channel slot. Equiprobable OOK has one raw bit per slot
+and \(q=s/2\), where \(s\) is the conditional ON-slot mean. Repetition-5
+has 0.2 raw bits per slot and spends \(5q\) mean events per raw bit.
+M-PPM sends one ON slot per \(M\)-slot symbol, giving \(q=s/M\),
+\(\log_2(M)/M\) raw bits per slot, and \(s/\log_2(M)\) mean signal
+events per raw bit. We convert the selected-event budget to an
+incident-proton beam-energy equivalent using the folded selected
+events/POT and the 120 GeV proton energy. This is not neutrino-carried
+energy, facility electrical energy, or a full accelerator cost model.
+OOK BER and PPM symbol-error probability are different metrics and are
+labelled separately.
+
+The finite packet simulation sends a random 40-bit payload followed by
+a CRC-8 checksum in 48 OOK bits, with optional repetition-5. The checksum
+uses \(x^8+x^2+x+1\), zero initialization and final XOR, and no bit reflection
+(bits most significant first). This polynomial is also used for SMBus packet-error
+checking \cite{ref14}. We simulate 12,000 packets per operating point with fixed,
+documented seed values. Slot
+synchronization is supplied externally; acquisition, acknowledgement,
+retransmission, and synchronization loss are not simulated. Wilson
+intervals are reported for packet success. CRC acceptance and undetected
+wrong payloads are counted separately, since a CRC is an error detector
+rather than a guarantee of correctness.
+
+\subsection{Exposure, latency, and energy
+boundary}\label{exposure-latency-and-energy-boundary}
+
+For scale estimates, the nominal annual POT is divided by calendar
+seconds. An expected signal mean \(s\) then corresponds to slot duration
+\(T_s=s/R_{\mathrm{sel}}\). This uses the published annual exposure
+convention, which incorporates projected accelerator availability; we do
+not apply a second uptime factor. It is not a spill-level timing
+simulation and contains no explicit bunch structure, live-time gate, or
+modulation window. Packet latency multiplies this slot duration by the
+number of encoded slots. Proton beam energy is tallied separately where
+shown, using 120 GeV per proton and expected POT. Accelerator wall-plug
+energy, target and focusing losses, and facility overhead are not
+estimated. For \(g\) selected signal events per raw bit and a rate
+\(Y_{\rm sel}\) in selected events/POT, the conditional beam equivalent is
+\(E_p g/Y_{\rm sel}\) in joules per raw bit, with
+\(E_p=120\,{\rm GeV}\simeq1.923\times10^{-8}\,{\rm J}\) per incident proton.
+This relates simulated detector counts to upstream beam energy; it is not beam power
+and does not include electrical draw, OFF-time operating losses, or overhead.
+
+\section{Numerical results}\label{numerical-results}
+
+\subsection{Source fold and
+propagation}\label{source-fold-and-propagation}
+
+The PREM chord has a path-average density of 3.059 g cm\(^{-3}\); the
+public GLoBES configuration uses a constant 2.848 g cm\(^{-3}\)
+reference. The primary migration fold gives
+\(Y_{\rm sel}=2.5592\times10^{-18}\) selected events/POT with PREM and
+\(2.5611\times10^{-18}\) with constant density, a 0.072\% difference.
+The PREM legacy proxy yields \(2.4572\times10^{-18}\); the response raises
+the prediction within this model by 4.15\% relative to that proxy.
+Moving from 12 to 24 nodes changes the migrated PREM result by about
+\(5.3\times10^{-6}\) relative. Neither the response-versus-proxy difference
+nor quadrature convergence is a physical error bar.
+
+\textbf{Native GLoBES
+comparison.} With the public, unmodified AEDL package, matched
+constant-density propagation and the FHC \texttt{\#FHC\_dis\_sig\_numu}
+channel only, GLoBES 3.2.18 yields \(2.607\times10^{-18}\) selected
+events/POT, versus \(2.561\times10^{-18}\) from the independent
+quadrature fold (1.76\% lower). The total variation distance between
+their normalized 80-bin reconstructed spectra is \(6.42\times10^{-3}\).
+Two convention differences account for the discrepancy: GLoBES samples a
+linearly interpolated flux at its true-energy grid centers and uses the
+AEDL flux normalization, which is 2.362\% above our physical
+nucleon/unit factor at the configured baseline; the quadrature fold
+integrates the tabulated histogram as constant within each bin.
+Reproducing the native sampling and applying the AEDL/physical
+normalization ratio computed from the configuration (not fitted to
+counts) gives a relative total-rate difference of \(3.20\times10^{-8}\)
+in magnitude and a shape distance of \(7.72\times10^{-8}\). This
+isolates an implementation/convention comparison (Figure~\ref{fig:3}), not a validation of
+the input flux plane, detector performance, or physical uncertainties.
+
+\textbf{Public nuisance and baseline sensitivity.} For the
+constant-density migration fold we varied one input at a time, keeping
+the supplied far-detector flux table and detector response fixed. DUNE's
+simplified public configuration specifies an effective, approximately
+near-detector-constrained 5\% \(\nu_\mu\) signal normalization nuisance
+and a 2\% matter-density uncertainty \cite[Sec. V]{ref2}. Coherently
+scaling the selected spectrum by the former changes the total by exactly
+±5\%, to \((2.43\text{--}2.69)\times10^{-18}\) per POT, with unchanged
+normalized shape. Varying the constant density by ±2\% changes the total
+by at most 0.011\%. Replacing only the propagation distance of 1284.9 km
+with 1297 km changes the total by -0.276\% and gives a normalized
+reconstructed-spectrum total variation distance of 0.00721. The latter
+is a diagnostic of the oscillation calculation at unchanged flux, not a
+rescaling of the beam or evidence that these lengths describe the same
+geometry. The AEDL normalization constant is numerically equivalent to
+about 1300.0 km under the physical unit conversion, but this algebraic
+equivalence does not identify a reference plane. These variations are
+not combined into a confidence interval; the public nuisance is not an
+independent decomposition into flux, interaction and detector effects.
+For a fixed selected-event mean, a coherent 5\% increase or decrease in
+rate changes its required nominal exposure by -4.76\% or +5.26\%,
+respectively; this follows solely from inverse-rate scaling, not from a
+fixed wall-clock or packet-performance uncertainty.
+
+We also varied the five normal-ordering oscillation parameters by the
+symmetric relative scales in DUNE's Table II \cite{ref2}. The results
+are conditional on fixed mass ordering and CP phase. These scales were
+defined from the full three-standard-deviation ranges to accommodate
+non-Gaussian fit shapes; they are used here only as one-at-a-time
+excursions. The largest response was to the atmospheric mixing angle:
+-2.06\% and +3.59\% in integrated selected rate for lower and upper
+angle scenarios. The atmospheric mass splitting gave +0.42\% and
+-0.36\%, respectively; each of the other three parameters shifted the
+rate by less than 0.05\% in magnitude. The largest
+reconstructed-spectrum shape distance from these oscillation variations
+was 0.0183 in total variation, for the upper atmospheric-angle scenario.
+No joint prior, flux or response covariance, detector performance
+validation, or combined uncertainty interval is inferred.
+
+At \(1.1\times10^{21}\) POT per nominal exposure year, the response
+fold gives about 2815 selected events per year or \(8.92\times10^{-5}\)
+events per calendar second (2703 per year with the proxy). The input
+flux, PREM survival curve and reconstructed selected spectrum are in
+Figure~\ref{fig:1}. Figure~\ref{fig:2}
+shows the PREM chord and compares its oscillation calculation with a
+constant-density approximation.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.95\textwidth,height=0.56\textheight]{figures/01_dune_source_propagation_fold.pdf}
+\caption{Top: DUNE TDR FHC unoscillated \(\nu_\mu\) flux and the PREM
+survival curve. Bottom: selected signal counts per POT per reconstructed
+energy bin after the public response and selection. The two panels have
+different energy variables; bins above 12 GeV are included in totals but not displayed.}\label{fig:1}
+
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.95\textwidth,height=0.56\textheight]{figures/02_prem_chord_and_oscillation.pdf}
+\caption{The 1284.9 km chord and three-flavor matter survival
+probability for the benchmark. The path-averaged PREM density differs
+from the constant-density GLoBES reference.}\label{fig:2}
+\end{figure}
+
+For the legacy proxy, the energy-bin integration was checked by increasing the Gauss--Legendre
+order while holding the remaining inputs fixed. Relative to the 32-node
+rate, order 12 differs by \(1.36\times10^{-5}\); the largest difference
+in the tested orders 4--32 is \(7.65\times10^{-4}\) at order 4. The
+sequence is not strictly monotonic, so we report the values rather than
+infer a monotone error law. The rate is also stable against PREM segment
+size: the 10, 5, and 2 km results differ from the 1 km result by less
+than \(10^{-10}\) relative.
+
+\begin{table}[tbp]
+\centering
+\caption{Quadrature convergence for the legacy proxy integrated rate.}
+\label{tab:quadrature}
+\begin{tabular}{@{}rr@{}}
+\toprule
+Gauss--Legendre nodes per bin & Relative rate difference from 32 nodes \\
+\midrule
+4 & \(7.65\times10^{-4}\) \\
+6 & \(1.61\times10^{-4}\) \\
+8 & \(1.09\times10^{-4}\) \\
+12 & \(1.36\times10^{-5}\) \\
+16 & \(1.66\times10^{-5}\) \\
+24 & \(8.82\times10^{-6}\) \\
+32 & Reference \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+An independent numerical-method check compared the eigensolver with
+scipy.linalg.expm segment evolution at seven energies from 0.5 to 8 GeV.
+For both constant-density and PREM paths, the maximum absolute
+difference among the nine transition probabilities was
+\(1.2\times10^{-13}\). This supports the numerical matrix-evolution
+implementation; it does not independently validate oscillation inputs,
+flux, cross sections, or detector response against a GLoBES run.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.95\textwidth,height=0.56\textheight]{figures/08_native_globes_validation.pdf}
+\caption{Top: native GLoBES and independent quadrature for the same
+80-bin selected reconstructed signal, before aligning numerical
+conventions. Bottom: differences of the normalized bin fractions
+(quadrature minus native). The convention-matched result is quantified in
+text; this diagnostic compares implementations, not data.}\label{fig:3}
+\end{figure}
+
+\subsection{Few-event symbols and finite
+packets}\label{few-event-symbols-and-finite-packets}
+
+At an expected 0.1 selected signal events per ON slot, ideal
+equiprobable OOK with zero background has a BER of 0.452; at one event
+per ON slot, the BER is 0.184. A background mean of 0.01 events per slot
+changes the MAP threshold as the signal-to-background ratio changes.
+Repetition-5 reduces bit errors at a fixed per-slot mean by accumulating
+five times as much exposure, while reducing raw payload rate by the same
+factor before framing overhead. Figure~\ref{fig:4}
+compares those ideal OOK and repetition results.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.95\textwidth,height=0.56\textheight]{figures/03_few_event_ber_and_repetition.pdf}
+\caption{Exact Poisson MAP BER for OOK and count-combined repetition-5,
+for two assumed per-slot background sensitivities. These curves omit
+synchronization, framing, and retransmission.}\label{fig:4}
+\end{figure}
+
+PPM is compared at the same average selected-signal event budget per
+channel slot, \(q\), as OOK. For example, at \(q=0.1\) and zero
+background, the conditional ON-slot means are 0.2 for OOK, 0.4 for
+PPM-4, and 0.8 for PPM-8. This equalizes mean signal events per abstract slot, not the conditional
+ON-slot POT, total POT per information bit, slot duration, or wall-clock
+throughput. A common \(q\) does correspond to the same modeled mean
+incident POT per abstract slot, \(q/Y_{\rm sel}\), if the same detector fold
+is assumed. At fixed calendar-average ON-beam intensity, the listed ON means
+would correspond to different slot durations in the calendar-average conversion;
+at fixed duration they would instead require different ON intensities. Neither
+schedule is simulated. The error metrics differ (OOK bit error versus PPM
+symbol error) and must not be ranked directly.
+PPM also trades raw rate for symbol reliability: it carries
+\(\log_2(M)/M\) raw bits per slot, compared with 1 for equiprobable OOK
+and 0.2 for repetition-5.
+
+\begin{table}[tbp]
+\centering
+\small
+\caption{Matched average signal-event budget \(q=0.1\), with zero background. The energy column is an incident-proton beam equivalent per raw bit, not system energy.}
+\label{tab:matched-events}
+\begin{tabular}{@{}lrrrll@{}}
+\toprule
+Scheme & Bits/slot & Events/bit & Beam equiv. (J/bit) & Error metric & Probability \\
+\midrule
+OOK & 1.000 & 0.100 & \(7.51\times10^8\) & Bit error & 0.4094 \\
+Repetition-5 & 0.200 & 0.500 & \(3.76\times10^9\) & Bit error & 0.1839 \\
+PPM-4 & 0.500 & 0.200 & \(1.50\times10^9\) & Symbol error & 0.5027 \\
+PPM-8 & 0.375 & 0.267 & \(2.00\times10^9\) & Symbol error & 0.3932 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:matched-events} converts the selected-event budget through the modeled
+events/POT and 120 GeV incident-proton energy. It is a conditional
+on-target beam-energy equivalent per raw bit, not the energy consumed by
+an operational communication system or receiver. Actual beam power is an
+energy per unit time; the paper does not translate these abstract comparisons
+into equal-power or equal-wall-clock operating points.
+
+At the larger matched budget \(q=0.5\), PPM-4 and PPM-8 have
+symbol-error probabilities 0.1015 and 0.0160, respectively, with raw
+rates 0.5 and 0.375 bit/slot. The complete comparison at
+\(q=0.1,0.25,0.5\) and both background sensitivities is in
+equal\_event\_budget\_comparison.csv. Figure~\ref{fig:5}
+shows error metrics and raw rate on the matched per-slot event-budget
+axis. This uncoded comparison does not account for symbol
+synchronization, framing, coding overhead, or equalized physical
+detector-background rates.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.95\textwidth,height=0.56\textheight]{figures/06_ppm_energy_rate_tradeoff.pdf}
+\caption{Left: OOK bit-error probability and PPM symbol-error
+probability, labelled separately, against average selected signal events
+per slot. Right: uncoded raw bits per slot. The event budget is an
+exposure proxy, not an absolute energy measurement.}\label{fig:5}
+\end{figure}
+
+The finite packet experiment makes the framing cost visible. At one
+expected signal event per ON slot and zero background, one of 12,000
+packet trials with no repetition or forward-error correction succeeds
+(CRC-8 is still appended): \(8.3\times10^{-5}\), with a 95\% Wilson
+interval \([1.5\times10^{-5},4.7\times10^{-4}]\). The interval is broad
+because this is one observed success. Repetition-5 gives a 0.855 success
+fraction at that operating point. With repetition-5 at three events per
+ON slot and zero background, all 12,000 packets decode correctly; the
+95\% Wilson lower bound is about 0.99968, not 1. At one event per slot,
+the 48-bit frame takes about 149 h without repetition and 747 h with repetition under the calendar-average exposure conversion, using the reconstructed response (149.47 h and 747.33 h); the legacy output table gives 155.67 h and 778.37 h at the same event means. These are
+simulation outcomes under externally supplied timing and the stated rate
+model, not measured communications performance.
+
+\paragraph{Matched-exposure control.}
+The sum of \(r\) independent Poisson slot counts has mean \(rb\) for OFF
+and \(r(b+s)\) for ON. The count-summing receiver therefore sees exactly
+the same binary channel as for one longer slot with the same aggregate
+background \(rb\) and signal \(rs\). For the same assumed ON rate and
+time-stationary background, the two frame formats also have the same total
+nominal duration and average incident-proton exposure. We evaluated exact
+frame success by updating the distribution of the 256 CRC register states
+under equiprobable payload bits, weighting transitions by the conditional
+bit-correct probabilities, and then weighting each state's eight checksum
+bits. This respects the correlation between the payload and checksum,
+rather than treating the 48 bits as independent uniform inputs.
+At \(rs=5,\,rb=0\), one long slot and five short slots both give a correct
+frame probability of 0.85046; at \(rs=5,\,rb=0.05\), both give 0.37932.
+Thus the large observed improvement from 1/12,000 to about 0.855
+at the same per-slot signal is an exposure effect, not a coding gain
+at fixed resources. This equivalence relies on known timing, stationary
+rate, independent Poisson counts, and the specified count pooling; it
+does not extend to dead time, drift, burst noise, or a coded decoder
+with a different observation model.
+
+At tested points with nonzero success, a 0.01 event-per-slot background generally lowers the estimated success at the same signal mean. CRC acceptance is nonzero even when no complete payload is
+correct; the CRC therefore cannot be interpreted as a message-delivery
+guarantee. Figure~\ref{fig:6} and
+\texttt{finite\_crc\_packet\_simulation.csv} report correct packet
+acceptance, CRC acceptance, and undetected wrong payload outcomes for
+every simulated operating point.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.95\textwidth,height=0.56\textheight]{figures/04_finite_packet_success.pdf}
+\caption{Correctly accepted 40-bit payload fraction from 12,000 packet
+trials per point; vertical bars are 95\% Wilson intervals. The right
+panel uses a logarithmic probability scale to expose rare outcomes;
+zero-success points are plotted at \(0.5/N\) for display and are not
+nonzero estimates. Synchronization is assumed available.}\label{fig:6}
+\end{figure}
+
+The event-rate conversion puts the sparse-symbol regime on an
+operational timescale: 0.1 selected signal events require about 0.311 h, 0.3 events 0.934 h, one event 3.11 h, and three events 9.34 h of nominal
+exposure. At a given operating point all slots have the modeled duration;
+only an ON slot contributes the designated signal mean. OFF slots and
+the remaining frame slots still count toward elapsed time. Figure~\ref{fig:7}
+summarizes the signal accumulation scale.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.95\textwidth,height=0.56\textheight]{figures/05_dune_slot_duration.pdf}
+\caption{Calendar-average slot duration required to accumulate the
+indicated selected signal mean, comparing the primary reconstructed response and legacy proxy. The nominal annual POT includes the
+published projected-availability convention, but spill structure and
+usable live-time windows are not modeled explicitly.}\label{fig:7}
+\end{figure}
+
+\section{Discussion}\label{discussion}
+
+The response-aware result gives a defined scale for sparse-count
+decoders, not a DUNE communications design. Replacing the efficiency
+proxy increases the selected rate by 4.15\%; the nominal exposure and
+incident-proton energy equivalents for any fixed count decrease by
+about 3.99\%. Error probabilities at fixed counts do not change.
+The matched-exposure result shows why repeating a slot is not in itself
+a coding gain in this receiver. The OOK and PPM curves report different
+error metrics at matched average counts per abstract slot, not a
+physical throughput or energy-efficiency ranking.
+
+The signal is simulated, and the public response represents a
+particular selected channel, not a validation on measured DUNE far-detector
+data. Although nominal annual POT incorporates projected facility
+availability, operation at a smooth calendar-average rate is only a scale
+conversion. A spill-resolved source schedule, timed backgrounds,
+receiver live time and timing acquisition are needed to decide whether
+the nominal slots could be operated. A different beam, receiver geometry
+or decoding strategy would define a different benchmark.
+
+The matched native GLoBES signal-only comparison isolates the code and
+normalization conventions. A geometrically identified source-to-detector mapping and physical covariance would be needed for an absolute predictive rate and uncertainty; neither is needed for reproducing the conditional released-input calculation.
+The model should also use spill-level flux and detector live-time,
+include measured beam-on and beam-off backgrounds, and propagate flux,
+cross-section, oscillation, and selection uncertainties. A
+synchronization and packet protocol can then be tested against event
+timestamps. The SciPy matrix-exponential check verifies a second
+numerical route to the same Hamiltonian evolution; the separately
+reported GLoBES comparison checks the full selected signal rate under
+aligned numerical conventions. Facility-input energy requires an
+independently specified accelerator operating point and cannot be
+inferred from neutrino-carried energy or POT alone. These improvements
+are prerequisites before interpreting the outputs as achievable
+throughput or energy per delivered bit.
+
+Paper I and the present article remain complementary: Paper I records
+the NuMI-calibrated communication demonstration context and a separate
+idealized sensitivity exercise; Paper II derives a source-based event
+rate and sends sparse counts through explicit baseline decoders. The
+capacity-and-coding follow-on should inherit the channel law and input
+constraints produced here while studying the coding problem in more
+depth.
+
+\section{Conclusion}\label{conclusion}
+
+The released DUNE spectrum, propagation configuration and
+reconstructed-energy response support a reproducible conditional
+40 kt signal benchmark, \(2.56\times10^{-18}\) selected
+\(\nu_\mu\) CC events/POT. A separate constant-density comparison
+reproduces native GLoBES under its numerical conventions. At matched
+aggregate signal and background, count-pooling five slots gives the
+same CRC-frame success as one longer slot. These results do not define
+achievable DUNE throughput or system energy. Joint physical
+uncertainty, position mapping, beam delivery, backgrounds, timing,
+and retransmission remain unmodeled.
+
+\section{Data and code availability}\label{data-and-code-availability}
+
+The baseline code is pinned at the
+\href{https://github.com/patha325/neutrinoArticles/tree/3cbb40a07228089c8f7e2668eeb55f997687d5c3/communication/paper_ii}{public benchmark revision}.
+Original DUNE inputs are obtained independently from the
+\href{https://arxiv.org/abs/2103.04797v2}{v2 ancillary release}; no
+third-party data files are bundled. The version-matched ancillary
+reproduction supplement contains source and regenerated tables for
+the response-aware scales, native cross-check, sensitivity and
+fixed-exposure results, with checksums and instructions.
+
+\begingroup\small\setlength{\itemsep}{2pt}
+\begin{thebibliography}{99}
+\bibitem{ref1}
+D. D. Stancil et al., ``Demonstration of Communication using
+Neutrinos,'' \emph{Modern Physics Letters A} \textbf{27}, 1250077
+(2012), \href{https://arxiv.org/abs/1203.2847}{arXiv:1203.2847}.
+\bibitem{ref10}
+S.-P. Hallsjö, ``Direct Neutrino Communication Through the Earth:
+NuMI-Calibrated Simulation and Far-Field Sensitivity,'' arXiv:2609.30488
+(2026), \href{https://arxiv.org/abs/2609.30488}{arXiv record}.
+\bibitem{ref12}
+B. S. Koranga, B. Boro, I. Khan, and V. K. Nautiyal, ``Flavor-Modulated
+Neutrino Communication: Channel Model, Modulation Schemes, and Link
+Budget for Through-Earth Links,'' arXiv:2611.27456 (2026),
+\href{https://arxiv.org/abs/2611.27456}{arXiv record}.
+\bibitem{ref9}
+J. G. Learned, S. Pakvasa, and A. Zee, ``Galactic Neutrino
+Communication,'' arXiv:0805.2429 (2008),
+\href{https://arxiv.org/abs/0805.2429}{arXiv record}.
+\bibitem{ref2}
+DUNE Collaboration, ``Experiment Simulation Configurations Approximating
+DUNE TDR,'' arXiv:2103.04797 (2021),
+\href{https://doi.org/10.48550/arXiv.2103.04797}{doi:10.48550/arXiv.2103.04797}.
+Includes public simulated flux and GLoBES ancillary inputs.
+\bibitem{ref3}
+P. Huber, M. Lindner, and W. Winter, ``Simulation of long-baseline
+neutrino oscillation experiments with GLoBES,'' \emph{Computer Physics
+Communications} \textbf{167}, 195--202 (2005),
+\href{https://doi.org/10.1016/j.cpc.2005.01.003}{doi:10.1016/j.cpc.2005.01.003}.
+\bibitem{ref4}
+I. Esteban et al., ``The fate of hints: updated global analysis of
+three-flavor neutrino oscillations,'' \emph{Journal of High Energy
+Physics} \textbf{09}, 178 (2020),
+\href{https://arxiv.org/abs/2007.14792}{arXiv:2007.14792}.
+\bibitem{ref5}
+C. Andreopoulos et al., ``The GENIE Neutrino Monte Carlo Generator,''
+\emph{Nuclear Instruments and Methods in Physics Research A}
+\textbf{614}, 87--104 (2010),
+\href{https://doi.org/10.1016/j.nima.2009.12.009}{doi:10.1016/j.nima.2009.12.009}.
+\bibitem{ref6}
+DUNE Collaboration, \href{https://glaucus.crc.nd.edu/DUNEFluxes/}{DUNE
+Fluxes: beam and flux documentation}, specifying the 120 GeV,
+\(1.1\times10^{21}\) POT/year, 1.2 MW reference scenario and flux-file
+format.
+\bibitem{ref7}
+DUNE Collaboration, ``Deep Underground Neutrino Experiment (DUNE), Far
+Detector Technical Design Report, Volume II: DUNE Physics,''
+arXiv:2002.03005 (2020), \href{https://arxiv.org/abs/2002.03005}{arXiv
+record}.
+\bibitem{ref13}
+DUNE Collaboration, ``Long-baseline neutrino oscillation physics
+potential of the DUNE experiment,'' \emph{European Physical Journal C}
+\textbf{80}, 978 (2020),
+\href{https://arxiv.org/abs/2006.16043}{arXiv:2006.16043}.
+
+\bibitem{ref8}
+A. M. Dziewonski and D. L. Anderson, ``Preliminary reference Earth
+model,'' \emph{Physics of the Earth and Planetary Interiors}
+\textbf{25}, 297--356 (1981),
+\href{https://doi.org/10.1016/0031-9201(81)90046-7}{doi:10.1016/0031-9201(81)90046-7}.
+\bibitem{ref14}
+System Management Interface Forum, \emph{System Management Bus Specification}, version 3.2 (2022), Sec.~6.4.1, \url{https://www.smbus.org/specs/SMBus_3_2_20220112.pdf}.
+\end{thebibliography}
+\endgroup
+
+\end{document}
